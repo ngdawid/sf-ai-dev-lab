@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>AccountOpportunitiesController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description
+  >See an Account's open Opportunities on the record page and flag them as at risk with a reason.</description>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.At_Risk__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.At_Risk_Reason__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Opportunity At-Risk Manager</label>
+</PermissionSet>

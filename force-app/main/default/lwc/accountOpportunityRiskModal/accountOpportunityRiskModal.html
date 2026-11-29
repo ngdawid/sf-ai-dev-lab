@@ -1,0 +1,25 @@
+<template>
+  <lightning-modal-header label="Flag deal as at risk"></lightning-modal-header>
+  <lightning-modal-body>
+    <p class="slds-m-bottom_small">{opportunityName}</p>
+    <lightning-combobox
+      lwc:ref="reason"
+      label="Reason"
+      placeholder="Select a reason"
+      options={options}
+      value={reason}
+      required
+      message-when-value-missing="Pick a reason."
+      onchange={handleReasonChange}
+    ></lightning-combobox>
+  </lightning-modal-body>
+  <lightning-modal-footer>
+    <lightning-button label="Cancel" onclick={handleCancel}></lightning-button>
+    <lightning-button
+      class="slds-m-left_x-small"
+      variant="brand"
+      label="Save"
+      onclick={handleSave}
+    ></lightning-button>
+  </lightning-modal-footer>
+</template>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>At_Risk__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description
+  >Set manually by the account manager when the deal needs attention. Requires At_Risk_Reason__c.</description>
+    <inlineHelpText
+  >Tick when this deal is at risk and pick a reason.</inlineHelpText>
+    <label>At Risk</label>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

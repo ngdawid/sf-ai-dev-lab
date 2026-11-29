@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>At_Risk_Reason_Required</fullName>
+    <active>true</active>
+    <description>A deal flagged as at risk needs a reason.</description>
+    <errorConditionFormula
+  >At_Risk__c &amp;&amp; ISBLANK(TEXT(At_Risk_Reason__c))</errorConditionFormula>
+    <errorDisplayField>At_Risk_Reason__c</errorDisplayField>
+    <errorMessage
+  >Pick a reason when you flag the deal as at risk.</errorMessage>
+</ValidationRule>

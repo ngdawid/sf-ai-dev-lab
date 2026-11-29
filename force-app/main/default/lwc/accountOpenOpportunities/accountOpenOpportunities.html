@@ -1,0 +1,40 @@
+<template>
+  <lightning-card title="Open Opportunities" icon-name="standard:opportunity">
+    <div class="slds-card__body_inner">
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading open opportunities"
+          size="small"
+        ></lightning-spinner>
+      </template>
+      <template lwc:elseif={showNoAccess}>
+        <p class="no-access slds-text-color_weak">
+          You don't have access to at-risk flags. Ask your admin for the
+          Opportunity At-Risk Manager permission set.
+        </p>
+      </template>
+      <template lwc:elseif={showError}>
+        <p class="error slds-text-color_error" role="alert">{errorMessage}</p>
+      </template>
+      <template lwc:elseif={showEmpty}>
+        <p class="empty slds-text-color_weak">No open opportunities.</p>
+      </template>
+    </div>
+    <template lwc:if={showTable}>
+      <lightning-datatable
+        key-field="Id"
+        data={rows}
+        columns={columns}
+        hide-checkbox-column
+        onrowaction={handleRowAction}
+      ></lightning-datatable>
+      <template lwc:if={showCountHint}>
+        <p
+          class="count-hint slds-p-around_small slds-text-body_small slds-text-color_weak"
+        >
+          {countHint}
+        </p>
+      </template>
+    </template>
+  </lightning-card>
+</template>
