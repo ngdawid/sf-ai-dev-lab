@@ -23,12 +23,41 @@ jest.mock("c/accountOpportunityRiskModal", () => ({
   __esModule: true,
   default: { open: jest.fn() }
 }));
+// Records the page references passed to NavigationMixin.Navigate (the default stub drops them).
+jest.mock("lightning/navigation", () => {
+  const Navigate = Symbol("Navigate");
+  const GenerateUrl = Symbol("GenerateUrl");
+  const navigate = jest.fn();
+  const NavigationMixin = (Base) =>
+    class extends Base {
+      [Navigate](pageReference) {
+        navigate(pageReference);
+      }
+    };
+  NavigationMixin.Navigate = Navigate;
+  NavigationMixin.GenerateUrl = GenerateUrl;
+  NavigationMixin.navigate = navigate;
+  return { NavigationMixin };
+});
+import { NavigationMixin } from "lightning/navigation";
 
 const ACCOUNT_A = "001000000000001AAA";
 const ACCOUNT_B = "001000000000002AAA";
 const OBJECT_INFO = {
   defaultRecordTypeId: "012000000000000AAA",
-  fields: { At_Risk__c: {}, At_Risk_Reason__c: {}, Name: {} }
+  fields: {
+    At_Risk__c: { updateable: true },
+    At_Risk_Reason__c: { updateable: true },
+    Name: { updateable: true }
+  }
+};
+const READ_ONLY_OBJECT_INFO = {
+  defaultRecordTypeId: "012000000000000AAA",
+  fields: {
+    At_Risk__c: { updateable: false },
+    At_Risk_Reason__c: { updateable: false },
+    Name: { updateable: true }
+  }
 };
 const PICKLIST = {
   values: [
@@ -60,19 +89,35 @@ const flushPromises = () =>
     Promise.resolve()
   );
 
-async function createComponent(recordId = ACCOUNT_A) {
+async function createComponent(
+  recordId = ACCOUNT_A,
+  { objectInfo = OBJECT_INFO, picklist = PICKLIST } = {}
+) {
   const element = createElement("c-account-open-opportunities", {
     is: AccountOpenOpportunities
   });
   element.recordId = recordId;
   document.body.appendChild(element);
-  getObjectInfo.emit(OBJECT_INFO);
-  getPicklistValues.emit(PICKLIST);
+  getObjectInfo.emit(objectInfo);
+  if (picklist) {
+    getPicklistValues.emit(picklist);
+  }
   await flushPromises();
   return element;
 }
 
 const query = (element, selector) => element.shadowRoot.querySelector(selector);
+
+const actionColumn = (element) =>
+  query(element, "lightning-datatable").columns.find(
+    (column) => column.type === "action"
+  );
+
+function dispatchRowAction(element, name, row) {
+  query(element, "lightning-datatable").dispatchEvent(
+    new CustomEvent("rowaction", { detail: { action: { name }, row } })
+  );
+}
 
 describe("c-account-open-opportunities", () => {
   afterEach(() => {
@@ -89,7 +134,7 @@ describe("c-account-open-opportunities", () => {
     expect(query(element, "lightning-datatable")).toBeNull();
   });
 
-  it("renders the rows in the order returned, with links", async () => {
+  it("renders the rows in the order returned", async () => {
     const element = await createComponent();
     getOpenOpportunities.emit(
       result(ACCOUNT_A, [
@@ -101,8 +146,81 @@ describe("c-account-open-opportunities", () => {
 
     const table = query(element, "lightning-datatable");
     expect(table.data.map((row) => row.Name)).toEqual(["Alpha", "Bravo"]);
-    expect(table.data[0].nameUrl).toBe("/006000000000001AAA");
     expect(query(element, ".count-hint")).toBeNull();
+  });
+
+  it("opens the opportunity record page through NavigationMixin when the name is clicked", async () => {
+    const element = await createComponent();
+    getOpenOpportunities.emit(
+      result(ACCOUNT_A, [opportunity("006000000000001AAA", "Alpha")])
+    );
+    await flushPromises();
+
+    dispatchRowAction(element, "view", { Id: "006000000000001AAA" });
+    await flushPromises();
+
+    expect(NavigationMixin.navigate).toHaveBeenCalledWith({
+      type: "standard__recordPage",
+      attributes: {
+        recordId: "006000000000001AAA",
+        objectApiName: "Opportunity",
+        actionName: "view"
+      }
+    });
+  });
+
+  it("keeps the current account's list when a late error arrives after a recordId switch", async () => {
+    const element = await createComponent(ACCOUNT_A);
+    element.recordId = ACCOUNT_B;
+    await flushPromises();
+    getOpenOpportunities.emit(
+      result(ACCOUNT_B, [opportunity("006000000000003AAA", "From B")])
+    );
+    await flushPromises();
+
+    getOpenOpportunities.error({ message: "Late failure for A" });
+    await flushPromises();
+
+    expect(query(element, ".error")).toBeNull();
+    expect(
+      query(element, "lightning-datatable").data.map((row) => row.Name)
+    ).toEqual(["From B"]);
+  });
+
+  it("hides the flag actions when the at-risk fields are read-only", async () => {
+    const element = await createComponent(ACCOUNT_A, {
+      objectInfo: READ_ONLY_OBJECT_INFO
+    });
+    getOpenOpportunities.emit(
+      result(ACCOUNT_A, [opportunity("006000000000001AAA", "Alpha")])
+    );
+    await flushPromises();
+
+    expect(query(element, "lightning-datatable")).not.toBeNull();
+    expect(actionColumn(element)).toBeUndefined();
+  });
+
+  it("does not open the reason dialog and shows an error when the reasons failed to load", async () => {
+    const element = await createComponent(ACCOUNT_A, { picklist: null });
+    getPicklistValues.error();
+    getOpenOpportunities.emit(
+      result(ACCOUNT_A, [opportunity("006000000000001AAA", "Alpha")])
+    );
+    await flushPromises();
+    const toastHandler = jest.fn();
+    element.addEventListener("lightning__showtoast", toastHandler);
+
+    dispatchRowAction(element, "flag", {
+      Id: "006000000000001AAA",
+      Name: "Alpha"
+    });
+    await flushPromises();
+
+    expect(RiskModal.open).not.toHaveBeenCalled();
+    expect(updateRecord).not.toHaveBeenCalled();
+    expect(toastHandler.mock.calls[0][0].detail).toEqual(
+      expect.objectContaining({ variant: "error" })
+    );
   });
 
   it("shows 'Showing 10 of N' when there are more open opportunities", async () => {
@@ -183,12 +301,10 @@ describe("c-account-open-opportunities", () => {
     );
     await flushPromises();
 
-    const actionColumn = query(element, "lightning-datatable").columns.find(
-      (column) => column.type === "action"
-    );
+    const { rowActions } = actionColumn(element).typeAttributes;
     const done = jest.fn();
-    actionColumn.typeAttributes.rowActions({ At_Risk__c: false }, done);
-    actionColumn.typeAttributes.rowActions({ At_Risk__c: true }, done);
+    rowActions({ At_Risk__c: false }, done);
+    rowActions({ At_Risk__c: true }, done);
 
     expect(done.mock.calls[0][0]).toEqual([
       { label: "Flag at risk", name: "flag" }

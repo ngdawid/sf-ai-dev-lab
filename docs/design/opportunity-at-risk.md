@@ -11,10 +11,13 @@
 **What it does**
 
 - A card lists the Account's open Opportunities (`IsClosed = false`), at most 10, ordered by close date (soonest
-  first) and then by name. Columns: Name (link), Stage, Close Date, Amount, At Risk, Reason.
+  first) and then by name. Columns: Name (opens the Opportunity, as a subtab in console apps), Stage, Close Date,
+  Amount, At Risk, Reason.
 - If there are more than 10 open Opportunities, the card shows "Showing 10 of N".
 - Row action **Flag at risk** opens a dialog where the user picks a reason (required) and saves.
 - Row action **Clear flag** removes the flag and empties the reason.
+- Users who can read but not edit the at-risk fields see the list without the flag actions.
+- If the reasons can't be loaded, **Flag at risk** shows an error instead of an empty dialog.
 - Reasons (restricted picklist): Budget, Competitor, Timing, No decision maker, Other.
 - Flagging is manual only.
 
@@ -75,3 +78,15 @@
 
 - The validation rule also applies to integrations and data loads.
 - Users without the permission set don't see the fields; the component shows a no-access message.
+
+**Known limits (left as is on purpose)**
+
+- **Record types:** the reason options come from the user's default Opportunity record type, not from each row's
+  record type. The org has no Opportunity record types today. If record types are added and restrict
+  `At_Risk_Reason__c` values per type, load the values per row (`getPicklistValuesByRecordType`).
+- **Very large Accounts:** the total uses `SELECT COUNT()`, which counts toward the 50,000 query-row limit. An Account
+  with more than about 50,000 open Opportunities gets an uncatchable `LimitException` and the card shows a generic
+  error. If that becomes realistic, cap the count (e.g. "50,000+").
+- **Late errors after a `recordId` switch:** a wire error doesn't say which Account it belongs to. Once the current
+  Account has loaded, later errors are ignored. An error for the earlier Account that arrives while the new one is
+  still loading shows until the new Account's data arrives and replaces it.

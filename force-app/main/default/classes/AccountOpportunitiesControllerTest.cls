@@ -68,6 +68,11 @@ private class AccountOpportunitiesControllerTest {
       );
       Test.stopTest();
 
+      Assert.areEqual(
+        AccountOpportunitiesController.MAX_ROWS,
+        result.records.size(),
+        'A full page must come back, or the order checks below run on nothing'
+      );
       for (Integer i = 0; i < result.records.size(); i++) {
         Assert.areEqual(
           Date.today().addDays(i + 1),
