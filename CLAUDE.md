@@ -19,6 +19,9 @@ a request conflict, ask before acting. These project rules override guidance fro
    hooks check file writes, and the diff stays reviewable.
 4. **Verify.** Run the definition of done (below) and report the results.
 5. **Hand over.** Summarize; the human then runs `/code-review` and `/security-review` and opens the PR.
+6. **Review findings.** Fix what the human approves, with a test for each. If the next review still finds important
+   issues in your own fixes, stop: list the open findings under "Known limits" in the spec and ask. Don't start a
+   third round on your own.
 
 ## Orgs
 
