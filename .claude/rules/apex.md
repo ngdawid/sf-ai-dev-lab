@@ -40,4 +40,5 @@ These override `platform-apex-generate` and `platform-apex-test-generate` where 
 - Test data must pass the org's duplicate rules: names and emails unique across every factory call in a test.
 - Ordering tests: give records distinct sort keys where you can set them. Where you can't (`LastModifiedDate`,
   `CreatedDate` in one transaction), compute the expected order in Apex from the returned records' own fields and
-  assert the tie-breaker explicitly. Never assume timestamps are equal, or different.
+  assert the tie-breaker explicitly. Assert the number of rows first, so an empty result can't pass. Never assume
+  timestamps are equal, or different.
